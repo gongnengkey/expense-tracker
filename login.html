@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="簡單好用的記帳小幫手，支援分攤計算和匯率換算">
+
+    <title>登入 | 記帳小幫手</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <!-- 字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- 樣式 -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* 登入頁面專用樣式 */
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-lg);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: var(--spacing-xl);
+            color: white;
+        }
+
+        .login-logo i {
+            font-size: 4rem;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .login-logo h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .login-logo p {
+            opacity: 0.8;
+        }
+
+        .login-card {
+            background: var(--bg-primary);
+            border-radius: var(--radius-xl);
+            padding: var(--spacing-xl);
+            width: 100%;
+            max-width: 400px;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .login-tabs {
+            display: flex;
+            margin-bottom: var(--spacing-lg);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            padding: 4px;
+        }
+
+        .login-tab {
+            flex: 1;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+
+        .login-tab.active {
+            background: var(--bg-primary);
+            color: var(--primary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .login-form {
+            display: none;
+        }
+
+        .login-form.active {
+            display: block;
+        }
+
+        .login-form .form-group {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .login-form .form-input {
+            width: 100%;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: var(--spacing-md);
+            font-size: 1rem;
+            margin-top: var(--spacing-md);
+        }
+
+        .login-divider {
+            display: flex;
+            align-items: center;
+            margin: var(--spacing-lg) 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .login-divider::before,
+        .login-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .login-divider span {
+            padding: 0 var(--spacing-md);
+        }
+
+        .btn-google {
+            width: 100%;
+            padding: var(--spacing-md);
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            transition: var(--transition-fast);
+        }
+
+        .btn-google:hover {
+            background: var(--bg-secondary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-google img {
+            width: 20px;
+            height: 20px;
+        }
+
+        .login-error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            font-size: 0.875rem;
+            display: none;
+        }
+
+        .login-error.show {
+            display: block;
+        }
+
+        .login-loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition-normal);
+        }
+
+        .login-loading.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .login-loading i {
+            font-size: 3rem;
+            color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-page">
+        <!-- Logo -->
+        <div class="login-logo">
+            <i class="fas fa-wallet"></i>
+            <h1>記帳小幫手</h1>
+            <p>分攤 & 匯率換算</p>
+        </div>
+
+        <!-- 登入卡片 -->
+        <div class="login-card">
+            <!-- 錯誤訊息 -->
+            <div class="login-error" id="loginError"></div>
+
+            <!-- 標籤頁 -->
+            <div class="login-tabs">
+                <button class="login-tab active" data-tab="login">登入</button>
+                <button class="login-tab" data-tab="register">註冊</button>
+            </div>
+
+            <!-- 登入表單 -->
+            <form class="login-form active" id="formLogin">
+                <div class="form-group">
+                    <label for="loginEmail">
+                        <i class="fas fa-envelope"></i>
+                        電子郵件
+                    </label>
+                    <input type="email" id="loginEmail" class="form-input" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">
+                        <i class="fas fa-lock"></i>
+                        密碼
+                    </label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="輸入密碼" required>
+                </div>
+                <button type="submit" class="btn btn-save btn-login">
+                    <i class="fas fa-sign-in-alt"></i>
+                    登入
+                </button>
+            </form>
+
+            <!-- 註冊表單 -->
+            <form class="login-form" id="formRegister">
+                <div class="form-group">
+                    <label for="registerName">
+                        <i class="fas fa-user"></i>
+                        顯示名稱
+                    </label>
+                    <input type="text" id="registerName" class="form-input" placeholder="您的名字" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">
+                        <i class="fas fa-envelope"></i>
+                        電子郵件
+                    </label>
+                    <input type="email" id="registerEmail" class="form-input" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">
+                        <i class="fas fa-lock"></i>
+                        密碼（至少 6 個字元）
+                    </label>
+                    <input type="password" id="registerPassword" class="form-input" placeholder="設定密碼" minlength="6"
+                        required>
+                </div>
+                <button type="submit" class="btn btn-save btn-login">
+                    <i class="fas fa-user-plus"></i>
+                    註冊
+                </button>
+            </form>
+
+            <!-- 分隔線 -->
+            <div class="login-divider">
+                <span>或使用以下方式</span>
+            </div>
+
+            <!-- Google 登入 -->
+            <button class="btn-google" id="btnGoogleLogin">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                使用 Google 帳號登入
+            </button>
+        </div>
+    </div>
+
+    <!-- 載入中 -->
+    <div class="login-loading" id="loginLoading">
+        <i class="fas fa-spinner"></i>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Firebase 設定 -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/auth.js"></script>
+
+    <script>
+        // 初始化 Firebase
+        initFirebase();
+        authManager.init();
+
+        // DOM 元素
+        const loginTabs = document.querySelectorAll('.login-tab');
+        const loginForms = document.querySelectorAll('.login-form');
+        const formLogin = document.getElementById('formLogin');
+        const formRegister = document.getElementById('formRegister');
+        const btnGoogleLogin = document.getElementById('btnGoogleLogin');
+        const loginError = document.getElementById('loginError');
+        const loginLoading = document.getElementById('loginLoading');
+
+        // 檢查登入狀態
+        authManager.onAuthStateChanged = (user) => {
+            if (user) {
+                // 已登入，跳轉到主頁
+                window.location.href = 'index.html';
+            }
+        };
+
+        // 切換標籤頁
+        loginTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetTab = tab.dataset.tab;
+
+                loginTabs.forEach(t => t.classList.remove('active'));
+                loginForms.forEach(f => f.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.getElementById(targetTab === 'login' ? 'formLogin' : 'formRegister')
+                    .classList.add('active');
+
+                hideError();
+            });
+        });
+
+        // Email 登入
+        formLogin.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            showLoading();
+            hideError();
+
+            const result = await authManager.loginWithEmail(email, password);
+
+            hideLoading();
+
+            if (!result.success) {
+                showError(result.error);
+            }
+        });
+
+        // Email 註冊
+        formRegister.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+
+            showLoading();
+            hideError();
+
+            const result = await authManager.registerWithEmail(email, password, name);
+
+            hideLoading();
+
+            if (!result.success) {
+                showError(result.error);
+            }
+        });
+
+        // Google 登入
+        btnGoogleLogin.addEventListener('click', async () => {
+            showLoading();
+            hideError();
+
+            const result = await authManager.loginWithGoogle();
+
+            hideLoading();
+
+            if (!result.success) {
+                showError(result.error);
+            }
+        });
+
+        // 顯示錯誤
+        function showError(message) {
+            loginError.textContent = message;
+            loginError.classList.add('show');
+        }
+
+        // 隱藏錯誤
+        function hideError() {
+            loginError.classList.remove('show');
+        }
+
+        // 顯示載入
+        function showLoading() {
+            loginLoading.classList.add('show');
+        }
+
+        // 隱藏載入
+        function hideLoading() {
+            loginLoading.classList.remove('show');
+        }
+    </script>
+</body>
+
+</html>
