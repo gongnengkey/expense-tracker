@@ -29,9 +29,28 @@ class SyncManager {
         }
 
         try {
-            // 取得或建立用戶的預設帳本
+            // 優先檢查 localStorage 中是否有保存的帳本 ID
+            const savedLedgerId = localStorage.getItem('currentLedgerId');
+
+            if (savedLedgerId) {
+                // 驗證這個帳本是否存在且用戶有權限
+                const db = getDb();
+                const ledgerDoc = await db.collection('ledgers').doc(savedLedgerId).get();
+
+                if (ledgerDoc.exists) {
+                    const ledgerData = ledgerDoc.data();
+                    if (ledgerData.members && ledgerData.members.includes(userId)) {
+                        this.currentLedgerId = savedLedgerId;
+                        console.log('使用已保存的帳本 ID:', savedLedgerId);
+                        return true;
+                    }
+                }
+            }
+
+            // 如果沒有保存的帳本或驗證失敗，取得或建立用戶的預設帳本
             const ledgerId = await this._getOrCreateDefaultLedger(userId);
             this.currentLedgerId = ledgerId;
+            localStorage.setItem('currentLedgerId', ledgerId);
 
             console.log('同步模組初始化完成，帳本 ID:', ledgerId);
             return true;
@@ -280,8 +299,12 @@ class SyncManager {
         // 刪除邀請
         await inviteDoc.ref.delete();
 
-        // 切換到新帳本
+        // 切換到新帳本並保存
         this.currentLedgerId = invite.ledgerId;
+        localStorage.setItem('currentLedgerId', invite.ledgerId);
+
+        // 停止舊監聽，開始新監聽
+        this.stopListening();
         this.startListening();
 
         console.log('已加入帳本:', invite.ledgerId);
