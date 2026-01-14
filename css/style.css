@@ -1783,3 +1783,95 @@ body {
     color: var(--text-muted);
     padding: var(--spacing-lg);
 }
+
+/* ========== 帳本分享樣式 ========== */
+.share-info {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.share-info i {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.share-title {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.share-members {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.invite-code-box {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    text-align: center;
+    margin: var(--spacing-lg) 0;
+    color: white;
+}
+
+.invite-code-box p {
+    margin-bottom: var(--spacing-sm);
+    opacity: 0.9;
+}
+
+.invite-code {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 8px;
+    font-family: 'Courier New', monospace;
+    margin: var(--spacing-md) 0;
+}
+
+.invite-code-box .btn {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: white;
+    color: white;
+}
+
+.invite-code-box .btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    margin: var(--spacing-lg) 0;
+    color: var(--text-muted);
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+.divider span {
+    padding: 0 var(--spacing-md);
+    font-size: 0.875rem;
+}
+
+/* ========== 登出按鈕 ========== */
+.btn-logout {
+    width: 100%;
+    margin-top: var(--spacing-lg);
+    background: transparent;
+    border: 1px solid var(--danger-color);
+    color: var(--danger-color);
+}
+
+.btn-logout:hover {
+    background: var(--danger-color);
+    color: white;
+}

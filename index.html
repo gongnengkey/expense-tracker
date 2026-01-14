@@ -582,6 +582,71 @@
         </div>
     </div>
 
+    <!-- ========== 帳本分享彈窗 ========== -->
+    <div class="modal" id="modalShare">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>分享帳本</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 帳本資訊 -->
+                <div class="share-info">
+                    <i class="fas fa-book"></i>
+                    <div>
+                        <div class="share-title">我的帳本</div>
+                        <div class="share-members" id="shareMemberCount">1 位成員</div>
+                    </div>
+                </div>
+
+                <!-- 產生邀請碼 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-envelope"></i>
+                        邀請朋友的 Email
+                    </label>
+                    <input type="email" id="inputInviteEmail" class="form-input" placeholder="friend@email.com">
+                </div>
+
+                <button class="btn btn-save" id="btnGenerateInvite" style="width:100%;">
+                    <i class="fas fa-paper-plane"></i>
+                    產生邀請碼
+                </button>
+
+                <!-- 邀請碼顯示區 -->
+                <div class="invite-code-box" id="inviteCodeBox" style="display:none;">
+                    <p>請把邀請碼傳給朋友：</p>
+                    <div class="invite-code" id="inviteCode"></div>
+                    <button class="btn btn-outline btn-sm" id="btnCopyCode">
+                        <i class="fas fa-copy"></i> 複製
+                    </button>
+                </div>
+
+                <div class="divider">
+                    <span>或</span>
+                </div>
+
+                <!-- 加入別人的帳本 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-ticket-alt"></i>
+                        輸入邀請碼加入帳本
+                    </label>
+                    <input type="text" id="inputJoinCode" class="form-input" placeholder="輸入 6 位數邀請碼" maxlength="6"
+                        style="text-transform: uppercase; letter-spacing: 4px; text-align: center; font-size: 1.25rem;">
+                </div>
+
+                <button class="btn btn-outline" id="btnJoinLedger" style="width:100%;">
+                    <i class="fas fa-sign-in-alt"></i>
+                    加入帳本
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ========== 語音輸入提示框 ========== -->
     <div class="voice-overlay" id="voiceOverlay">
         <div class="voice-indicator">
@@ -667,7 +732,118 @@
                         window.app.updateStats();
                     }
                 };
+
+                // 初始化分享功能
+                initShareFeature();
             };
+        }
+
+        // ========== 分享功能初始化 ==========
+        function initShareFeature() {
+            const btnGenerateInvite = document.getElementById('btnGenerateInvite');
+            const btnJoinLedger = document.getElementById('btnJoinLedger');
+            const btnCopyCode = document.getElementById('btnCopyCode');
+            const inputInviteEmail = document.getElementById('inputInviteEmail');
+            const inputJoinCode = document.getElementById('inputJoinCode');
+            const inviteCodeBox = document.getElementById('inviteCodeBox');
+            const inviteCode = document.getElementById('inviteCode');
+
+            // 在設定按鈕點擊時加入分享選項
+            const btnSettings = document.getElementById('btnSettings');
+            if (btnSettings) {
+                // 長按設定按鈕開啟分享
+                let pressTimer;
+                btnSettings.addEventListener('mousedown', () => {
+                    pressTimer = setTimeout(() => {
+                        window.app?.openModal('modalShare');
+                    }, 500);
+                });
+                btnSettings.addEventListener('mouseup', () => clearTimeout(pressTimer));
+                btnSettings.addEventListener('mouseleave', () => clearTimeout(pressTimer));
+            }
+
+            // 也可以從頭像按鈕開啟分享
+            document.getElementById('btnUserAvatar')?.addEventListener('dblclick', () => {
+                window.app?.openModal('modalShare');
+            });
+
+            // 產生邀請碼
+            btnGenerateInvite?.addEventListener('click', async () => {
+                const email = inputInviteEmail.value.trim();
+                if (!email) {
+                    window.app?.showToast('請輸入朋友的 Email', 'error');
+                    return;
+                }
+
+                try {
+                    btnGenerateInvite.disabled = true;
+                    btnGenerateInvite.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 產生中...';
+
+                    const code = await syncManager.inviteMember(email);
+
+                    inviteCode.textContent = code;
+                    inviteCodeBox.style.display = 'block';
+
+                    window.app?.showToast('邀請碼已產生！', 'success');
+                } catch (error) {
+                    console.error('產生邀請碼失敗:', error);
+                    window.app?.showToast('產生邀請碼失敗', 'error');
+                } finally {
+                    btnGenerateInvite.disabled = false;
+                    btnGenerateInvite.innerHTML = '<i class="fas fa-paper-plane"></i> 產生邀請碼';
+                }
+            });
+
+            // 複製邀請碼
+            btnCopyCode?.addEventListener('click', () => {
+                const code = inviteCode.textContent;
+                navigator.clipboard.writeText(code).then(() => {
+                    window.app?.showToast('已複製邀請碼！', 'success');
+                }).catch(() => {
+                    // Fallback
+                    const input = document.createElement('input');
+                    input.value = code;
+                    document.body.appendChild(input);
+                    input.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(input);
+                    window.app?.showToast('已複製邀請碼！', 'success');
+                });
+            });
+
+            // 加入帳本
+            btnJoinLedger?.addEventListener('click', async () => {
+                const code = inputJoinCode.value.trim().toUpperCase();
+                if (!code || code.length !== 6) {
+                    window.app?.showToast('請輸入 6 位數邀請碼', 'error');
+                    return;
+                }
+
+                try {
+                    btnJoinLedger.disabled = true;
+                    btnJoinLedger.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 加入中...';
+
+                    await syncManager.joinWithInvite(code);
+
+                    window.app?.closeModal('modalShare');
+                    window.app?.showToast('成功加入帳本！', 'success');
+
+                    // 重新載入資料
+                    window.app?.renderRecords();
+                    window.app?.updateStats();
+                } catch (error) {
+                    console.error('加入帳本失敗:', error);
+                    window.app?.showToast(error.message || '加入失敗', 'error');
+                } finally {
+                    btnJoinLedger.disabled = false;
+                    btnJoinLedger.innerHTML = '<i class="fas fa-sign-in-alt"></i> 加入帳本';
+                }
+            });
+
+            // 邀請碼輸入自動大寫
+            inputJoinCode?.addEventListener('input', (e) => {
+                e.target.value = e.target.value.toUpperCase();
+            });
         }
     </script>
 </body>
