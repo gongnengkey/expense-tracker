@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <!-- ========== 基本設定 ========== -->
+    <meta charset="UTF-8">
+    <!-- 響應式設計：確保在手機上正確縮放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA 相關設定 -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="簡單好用的記帳程序，支援分攤功能與匯率換算">
+
+    <title>記帳小幫手 | 分攤 & 匯率換算</title>
+
+    <!-- ========== 外部資源 ========== -->
+    <!-- Google Fonts - 使用 Noto Sans TC 繁體中文字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- 主要樣式表 -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+    <!-- ========== 應用程式容器 ========== -->
+    <div id="app" class="app-container">
+
+        <!-- ========== 頂部導航列 ========== -->
+        <header class="header">
+            <div class="header-content">
+                <!-- 使用者頭像（點擊切換帳戶）-->
+                <button class="user-avatar" id="btnUserAvatar" aria-label="切換帳戶">
+                    <img src="" alt="頭像" id="userAvatarImg" style="display:none;">
+                    <span class="avatar-placeholder" id="avatarPlaceholder">我</span>
+                </button>
+                <!-- Logo 與標題 -->
+                <div class="logo">
+                    <i class="fas fa-wallet"></i>
+                    <span>記帳小幫手</span>
+                </div>
+                <!-- 設定按鈕 -->
+                <button class="btn-icon" id="btnSettings" aria-label="設定">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ========== 總覽卡片區 ========== -->
+        <section class="summary-section">
+            <!-- 餘額總覽卡片 -->
+            <div class="summary-card balance-card">
+                <div class="card-header">
+                    <span class="card-label">本月結餘</span>
+                    <select id="currencySelect" class="currency-select">
+                        <option value="TWD">TWD</option>
+                        <option value="USD">USD</option>
+                        <option value="JPY">JPY</option>
+                        <option value="EUR">EUR</option>
+                        <option value="CNY">CNY</option>
+                    </select>
+                </div>
+                <div class="card-value" id="totalBalance">$0</div>
+                <div class="card-stats">
+                    <!-- 收入統計 -->
+                    <div class="stat income">
+                        <i class="fas fa-arrow-down"></i>
+                        <div class="stat-info">
+                            <span class="stat-label">收入</span>
+                            <span class="stat-value" id="totalIncome">$0</span>
+                        </div>
+                    </div>
+                    <!-- 支出統計 -->
+                    <div class="stat expense">
+                        <i class="fas fa-arrow-up"></i>
+                        <div class="stat-info">
+                            <span class="stat-label">支出</span>
+                            <span class="stat-value" id="totalExpense">$0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== 快速操作按鈕區 ========== -->
+        <section class="quick-actions">
+            <!-- 語音輸入按鈕 -->
+            <button class="action-btn voice" id="btnVoiceInput">
+                <i class="fas fa-microphone"></i>
+                <span>語音</span>
+            </button>
+            <!-- 新增記錄按鈕 -->
+            <button class="action-btn primary" id="btnAddRecord">
+                <i class="fas fa-plus"></i>
+                <span>記一筆</span>
+            </button>
+            <!-- 分攤功能按鈕 -->
+            <button class="action-btn secondary" id="btnSplit">
+                <i class="fas fa-users"></i>
+                <span>分攤</span>
+            </button>
+            <!-- 匯率換算按鈕 -->
+            <button class="action-btn secondary" id="btnExchange">
+                <i class="fas fa-exchange-alt"></i>
+                <span>匯率</span>
+            </button>
+        </section>
+
+        <!-- ========== 標籤頁導航 ========== -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="records">
+                <i class="fas fa-list"></i>
+                <span>明細</span>
+            </button>
+            <button class="tab-btn" data-tab="stats">
+                <i class="fas fa-chart-pie"></i>
+                <span>統計</span>
+            </button>
+            <button class="tab-btn" data-tab="split">
+                <i class="fas fa-users"></i>
+                <span>分攤</span>
+            </button>
+        </nav>
+
+        <!-- ========== 主要內容區 ========== -->
+        <main class="main-content">
+
+            <!-- 記錄明細頁籤 -->
+            <div class="tab-panel active" id="panel-records">
+                <!-- 日期篩選器 -->
+                <div class="date-filter">
+                    <button class="filter-btn active" data-period="day">今日</button>
+                    <button class="filter-btn" data-period="week">本週</button>
+                    <button class="filter-btn" data-period="month">本月</button>
+                    <button class="filter-btn" data-period="custom">
+                        <i class="fas fa-calendar"></i>
+                    </button>
+                </div>
+
+                <!-- 記錄列表容器 -->
+                <div class="records-list" id="recordsList">
+                    <!-- 記錄項目將由 JavaScript 動態產生 -->
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <p>還沒有任何記錄</p>
+                        <p class="hint">點擊「記一筆」開始記帳吧！</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 統計頁籤 -->
+            <div class="tab-panel" id="panel-stats">
+                <div class="chart-container">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+                <div class="stats-breakdown" id="statsBreakdown">
+                    <!-- 分類統計將由 JavaScript 動態產生 -->
+                </div>
+            </div>
+
+            <!-- 分攤頁籤 -->
+            <div class="tab-panel" id="panel-split">
+                <!-- 分攤群組列表 -->
+                <div class="split-groups" id="splitGroups">
+                    <div class="empty-state">
+                        <i class="fas fa-user-friends"></i>
+                        <p>還沒有分攤群組</p>
+                        <p class="hint">建立群組開始分攤吧！</p>
+                    </div>
+                </div>
+                <!-- 新增群組按鈕 -->
+                <button class="btn-add-group" id="btnAddGroup">
+                    <i class="fas fa-plus"></i>
+                    新增群組
+                </button>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- ========== 新增記錄彈窗 ========== -->
+    <div class="modal" id="modalAddRecord">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>新增記錄</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 類型切換：收入/支出 -->
+                <div class="type-toggle">
+                    <button class="type-btn active" data-type="expense">
+                        <i class="fas fa-minus-circle"></i>
+                        支出
+                    </button>
+                    <button class="type-btn" data-type="income">
+                        <i class="fas fa-plus-circle"></i>
+                        收入
+                    </button>
+                </div>
+
+                <!-- 金額輸入區 -->
+                <div class="amount-input-group">
+                    <span class="currency-symbol">$</span>
+                    <input type="number" id="inputAmount" class="amount-input" placeholder="0" inputmode="decimal"
+                        step="0.01">
+                    <!-- 幣種選擇 -->
+                    <select id="inputCurrency" class="input-currency">
+                        <option value="TWD">TWD</option>
+                        <option value="USD">USD</option>
+                        <option value="JPY">JPY</option>
+                        <option value="EUR">EUR</option>
+                        <option value="CNY">CNY</option>
+                    </select>
+                </div>
+
+                <!-- 分類選擇 -->
+                <div class="category-grid" id="categoryGrid">
+                    <!-- 支出分類 -->
+                    <button class="category-btn active" data-category="food">
+                        <i class="fas fa-utensils"></i>
+                        <span>餐飲</span>
+                    </button>
+                    <button class="category-btn" data-category="transport">
+                        <i class="fas fa-bus"></i>
+                        <span>交通</span>
+                    </button>
+                    <button class="category-btn" data-category="shopping">
+                        <i class="fas fa-shopping-bag"></i>
+                        <span>購物</span>
+                    </button>
+                    <button class="category-btn" data-category="entertainment">
+                        <i class="fas fa-gamepad"></i>
+                        <span>娛樂</span>
+                    </button>
+                    <button class="category-btn" data-category="housing">
+                        <i class="fas fa-home"></i>
+                        <span>居住</span>
+                    </button>
+                    <button class="category-btn" data-category="medical">
+                        <i class="fas fa-medkit"></i>
+                        <span>醫療</span>
+                    </button>
+                    <button class="category-btn" data-category="education">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>教育</span>
+                    </button>
+                    <button class="category-btn" data-category="other">
+                        <i class="fas fa-ellipsis-h"></i>
+                        <span>其他</span>
+                    </button>
+                </div>
+
+                <!-- 日期選擇 -->
+                <div class="form-group">
+                    <label for="inputDate">
+                        <i class="fas fa-calendar-alt"></i>
+                        日期
+                    </label>
+                    <input type="date" id="inputDate" class="form-input">
+                </div>
+
+                <!-- 備註輸入 -->
+                <div class="form-group">
+                    <label for="inputNote">
+                        <i class="fas fa-sticky-note"></i>
+                        備註
+                    </label>
+                    <input type="text" id="inputNote" class="form-input" placeholder="輸入備註（選填）">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" id="btnCancelRecord">取消</button>
+                <button class="btn btn-save" id="btnSaveRecord">
+                    <i class="fas fa-check"></i>
+                    儲存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 匯率換算彈窗 ========== -->
+    <div class="modal" id="modalExchange">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>匯率換算</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 來源幣種 -->
+                <div class="exchange-row">
+                    <select id="fromCurrency" class="currency-select-lg">
+                        <option value="USD">USD 美元</option>
+                        <option value="TWD">TWD 新台幣</option>
+                        <option value="JPY">JPY 日圓</option>
+                        <option value="EUR">EUR 歐元</option>
+                        <option value="CNY">CNY 人民幣</option>
+                        <option value="HKD">HKD 港幣</option>
+                        <option value="SGD">SGD 新加坡幣</option>
+                    </select>
+                    <input type="number" id="fromAmount" class="exchange-input" placeholder="0" inputmode="decimal">
+                </div>
+
+                <!-- 交換按鈕 -->
+                <button class="btn-swap" id="btnSwapCurrency">
+                    <i class="fas fa-exchange-alt"></i>
+                </button>
+
+                <!-- 目標幣種 -->
+                <div class="exchange-row">
+                    <select id="toCurrency" class="currency-select-lg">
+                        <option value="TWD">TWD 新台幣</option>
+                        <option value="USD">USD 美元</option>
+                        <option value="JPY">JPY 日圓</option>
+                        <option value="EUR">EUR 歐元</option>
+                        <option value="CNY">CNY 人民幣</option>
+                        <option value="HKD">HKD 港幣</option>
+                        <option value="SGD">SGD 新加坡幣</option>
+                    </select>
+                    <input type="number" id="toAmount" class="exchange-input" placeholder="0" readonly>
+                </div>
+
+                <!-- 匯率資訊 -->
+                <div class="exchange-rate-info">
+                    <span id="rateInfo">1 USD = 31.5 TWD</span>
+                    <button class="btn-refresh" id="btnRefreshRate">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 分攤彈窗 ========== -->
+    <div class="modal" id="modalSplit">
+        <div class="modal-overlay"></div>
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2>分攤計算</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 總金額輸入 -->
+                <div class="split-total">
+                    <label>總金額</label>
+                    <div class="amount-input-group">
+                        <span class="currency-symbol">$</span>
+                        <input type="number" id="splitTotalAmount" class="amount-input" placeholder="0"
+                            inputmode="decimal">
+                    </div>
+                </div>
+
+                <!-- 分攤方式選擇 -->
+                <div class="split-method">
+                    <label>分攤方式</label>
+                    <div class="method-options">
+                        <button class="method-btn active" data-method="equal">
+                            <i class="fas fa-equals"></i>
+                            平均分攤
+                        </button>
+                        <button class="method-btn" data-method="ratio">
+                            <i class="fas fa-percentage"></i>
+                            按比例
+                        </button>
+                        <button class="method-btn" data-method="custom">
+                            <i class="fas fa-pen"></i>
+                            自訂金額
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 參與者列表 -->
+                <div class="participants-section">
+                    <div class="section-header">
+                        <label>參與者</label>
+                        <button class="btn-add-participant" id="btnAddParticipant">
+                            <i class="fas fa-plus"></i>
+                            新增
+                        </button>
+                    </div>
+                    <div class="participants-list" id="participantsList">
+                        <!-- 參與者將由 JavaScript 動態產生 -->
+                    </div>
+                </div>
+
+                <!-- 結算結果 -->
+                <div class="settlement-result" id="settlementResult">
+                    <!-- 結算結果將由 JavaScript 動態產生 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" id="btnCancelSplit">取消</button>
+                <button class="btn btn-save" id="btnCalculateSplit">
+                    <i class="fas fa-calculator"></i>
+                    計算分攤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 設定彈窗 ========== -->
+    <div class="modal" id="modalSettings">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>設定</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 主要貨幣設定 -->
+                <div class="setting-item">
+                    <label>主要貨幣</label>
+                    <select id="settingMainCurrency" class="form-select">
+                        <option value="TWD">TWD 新台幣</option>
+                        <option value="USD">USD 美元</option>
+                        <option value="JPY">JPY 日圓</option>
+                        <option value="EUR">EUR 歐元</option>
+                        <option value="CNY">CNY 人民幣</option>
+                    </select>
+                </div>
+
+                <!-- 深色模式 -->
+                <div class="setting-item">
+                    <label>深色模式</label>
+                    <label class="switch">
+                        <input type="checkbox" id="settingDarkMode">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <!-- 資料管理 -->
+                <div class="setting-section">
+                    <h3>資料管理</h3>
+                    <button class="btn btn-outline" id="btnExportData">
+                        <i class="fas fa-download"></i>
+                        匯出資料
+                    </button>
+                    <button class="btn btn-outline" id="btnImportData">
+                        <i class="fas fa-upload"></i>
+                        匯入資料
+                    </button>
+                    <button class="btn btn-danger" id="btnClearData">
+                        <i class="fas fa-trash"></i>
+                        清除所有資料
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 帳戶管理彈窗 ========== -->
+    <div class="modal" id="modalAccount">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>帳戶管理</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 帳戶列表 -->
+                <div class="account-list" id="accountList">
+                    <!-- 帳戶項目將由 JavaScript 動態產生 -->
+                    <p class="empty-hint">還沒有帳戶，請建立一個</p>
+                </div>
+                <!-- 新增帳戶按鈕 -->
+                <button class="btn btn-outline" id="btnAddAccount" style="width:100%; margin-top: 16px;">
+                    <i class="fas fa-plus"></i>
+                    新增帳戶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 新增帳戶彈窗 ========== -->
+    <div class="modal" id="modalNewAccount">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>新增帳戶</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 頭像選擇 -->
+                <div class="avatar-selector">
+                    <div class="avatar-preview" id="newAvatarPreview">
+                        <span>點擊拍照</span>
+                    </div>
+                    <div class="avatar-actions">
+                        <button class="btn btn-sm" id="btnTakePhoto">
+                            <i class="fas fa-camera"></i> 拍照
+                        </button>
+                        <button class="btn btn-sm" id="btnUploadPhoto">
+                            <i class="fas fa-upload"></i> 上傳
+                        </button>
+                    </div>
+                </div>
+                <!-- 姓名輸入 -->
+                <div class="form-group">
+                    <label for="inputAccountName">
+                        <i class="fas fa-user"></i>
+                        姓名
+                    </label>
+                    <input type="text" id="inputAccountName" class="form-input" placeholder="輸入您的名字">
+                </div>
+                <!-- 頭像風格選擇 -->
+                <div class="style-selector">
+                    <label>頭像風格</label>
+                    <div class="style-options" id="avatarStyleOptions">
+                        <!-- 風格按鈕將由 JavaScript 動態產生 -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" id="btnCancelNewAccount">取消</button>
+                <button class="btn btn-save" id="btnSaveNewAccount">
+                    <i class="fas fa-check"></i>
+                    建立帳戶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 相機彈窗 ========== -->
+    <div class="modal" id="modalCamera">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>拍攝頭像</h2>
+                <button class="btn-close" aria-label="關閉">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 相機預覽 -->
+                <div class="camera-container">
+                    <video id="cameraVideo" autoplay playsinline></video>
+                    <canvas id="cameraCanvas" style="display:none;"></canvas>
+                    <img id="cameraPreview" style="display:none;" alt="預覽">
+                </div>
+                <!-- 拍照控制 -->
+                <div class="camera-controls">
+                    <button class="btn-camera-action" id="btnSwitchCamera">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="btn-camera-capture" id="btnCapture">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="btn-camera-action" id="btnRetake" style="display:none;">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" id="btnCancelCamera">取消</button>
+                <button class="btn btn-save" id="btnUsePhoto" style="display:none;">
+                    <i class="fas fa-check"></i>
+                    使用照片
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 語音輸入提示框 ========== -->
+    <div class="voice-overlay" id="voiceOverlay">
+        <div class="voice-indicator">
+            <div class="voice-pulse"></div>
+            <i class="fas fa-microphone"></i>
+        </div>
+        <p class="voice-text" id="voiceText">請說出您的消費...</p>
+        <p class="voice-hint">例如：「午餐 150 元」或「和小明平分 300」</p>
+        <button class="btn btn-cancel" id="btnCancelVoice">取消</button>
+    </div>
+
+    <!-- ========== Toast 通知 ========== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ========== JavaScript 檔案 ========== -->
+    <!-- 資料儲存模組 -->
+    <script src="js/storage.js"></script>
+    <!-- 匯率換算模組 -->
+    <script src="js/currency.js"></script>
+    <!-- 分攤計算模組 -->
+    <script src="js/split.js"></script>
+    <!-- 多帳戶管理模組 -->
+    <script src="js/account.js"></script>
+    <!-- 語音輸入模組 -->
+    <script src="js/voice.js"></script>
+    <!-- 相機頭像模組 -->
+    <script src="js/camera.js"></script>
+    <!-- 主程式 -->
+    <script src="js/app.js"></script>
+</body>
+
+</html>
